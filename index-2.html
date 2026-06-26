@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JEE Prep Tracker 2027</title>
+
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#0a0e1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JEE Tracker" />
+  <meta name="description" content="Track your JEE 2027 preparation daily" />
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0a0e1a;
+      color: #e8edf5;
+      min-height: 100vh;
+      padding: 20px 16px 60px;
+    }
+    #app { max-width: 480px; margin: 0 auto; }
+
+    /* HEADER */
+    .header { text-align: center; margin-bottom: 24px; }
+    .header h1 {
+      font-size: 26px; font-weight: 800;
+      background: linear-gradient(135deg, #6366f1, #3b82f6, #10b981);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header p { color: #6b7a99; font-size: 13px; margin-top: 4px; }
+
+    /* COUNTDOWN */
+    .countdown {
+      background: linear-gradient(135deg, #111827, #1a2235);
+      border: 1px solid #2a3560; border-radius: 16px;
+      padding: 20px 16px; text-align: center; margin-bottom: 16px; position: relative; overflow: hidden;
+    }
+    .countdown::before {
+      content: ''; position: absolute; top: -30px; right: -30px;
+      width: 100px; height: 100px;
+      background: radial-gradient(circle, #6366f130, transparent 70%);
+      pointer-events: none;
+    }
+    .cd-label { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #6b7a99; margin-bottom: 6px; }
+    .cd-num { font-family: monospace; font-size: 72px; font-weight: 700; color: #6366f1; line-height: 1; letter-spacing: -2px; }
+    .cd-sub { font-size: 12px; color: #6b7a99; margin-top: 6px; }
+    .cd-sub span { color: #a5b4fc; font-weight: 600; }
+    .cd-boxes { display: flex; justify-content: center; gap: 16px; margin-top: 14px; }
+    .cd-box { background: #ffffff08; border-radius: 10px; padding: 8px 14px; text-align: center; }
+    .cd-box-num { font-family: monospace; font-size: 20px; font-weight: 700; color: #a5b4fc; }
+    .cd-box-label { font-size: 10px; color: #6b7a99; text-transform: uppercase; letter-spacing: 1px; }
+
+    /* PROGRESS */
+    .progress-card {
+      background: #1a2235; border: 1px solid #1f2d45;
+      border-radius: 16px; padding: 16px 18px; margin-bottom: 16px;
+    }
+    .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .progress-header span { font-size: 13px; font-weight: 600; }
+    .progress-pct { font-family: monospace; font-weight: 700; color: #22c55e; font-size: 16px; }
+    .progress-bar-bg { background: #1f2d45; border-radius: 99px; height: 8px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg,#6366f1,#22c55e); transition: width 0.5s ease; }
+    .stats { display: flex; gap: 10px; margin-top: 12px; }
+    .stat { flex: 1; background: #111827; border-radius: 10px; padding: 10px 0; text-align: center; }
+    .stat-num { font-family: monospace; font-size: 22px; font-weight: 700; }
+    .stat-label { font-size: 10px; color: #6b7a99; text-transform: uppercase; letter-spacing: 1px; }
+
+    /* SECTION DIVIDER */
+    .section-div { display: flex; align-items: center; gap: 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #6b7a99; margin-bottom: 10px; }
+    .section-div::after { content: ''; flex: 1; height: 1px; background: #1f2d45; }
+
+    /* TASK CARD */
+    .task-card {
+      background: #1a2235; border: 1px solid #242f45;
+      border-radius: 13px; padding: 13px 14px;
+      margin-bottom: 9px; display: flex; align-items: center; gap: 12px;
+      transition: all 0.2s;
+    }
+    .task-card.done { opacity: 0.6; background: #141b2a; border-color: #1f2d45; }
+    .task-card.physics { border-left: 3px solid #3b82f6; }
+    .task-card.chemistry { border-left: 3px solid #10b981; }
+    .task-card.math { border-left: 3px solid #f59e0b; }
+
+    .task-check {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: 2px solid #2a3560; background: transparent;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0; transition: all 0.2s;
+    }
+    .task-check.checked { background: #22c55e; border-color: #22c55e; }
+
+    .task-info { flex: 1; min-width: 0; }
+    .task-name { font-weight: 600; font-size: 14px; }
+    .task-card.done .task-name { text-decoration: line-through; color: #6b7a99; }
+    .task-time { font-size: 12px; color: #6b7a99; margin-top: 2px; font-family: monospace; }
+    .reminder-badge { margin-left: 8px; background: #6366f118; color: #a5b4fc; border-radius: 99px; padding: 1px 7px; font-size: 10px; }
+
+    .task-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 3px 9px; border-radius: 99px; flex-shrink: 0; }
+    .task-tag.physics { background: #3b82f620; color: #60a5fa; }
+    .task-tag.chemistry { background: #10b98120; color: #34d399; }
+    .task-tag.math { background: #f59e0b20; color: #fbbf24; }
+
+    .task-actions { display: flex; gap: 5px; flex-shrink: 0; }
+    .btn-icon {
+      background: #111827; border: 1px solid #1f2d45; border-radius: 7px;
+      width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 13px; transition: all 0.2s;
+    }
+    .btn-icon:hover { border-color: #6366f1; }
+
+    /* ADD / RESET BTNS */
+    .add-btn {
+      width: 100%; background: transparent; border: 1px dashed #1f2d45;
+      border-radius: 13px; padding: 12px; color: #6b7a99; font-size: 14px;
+      cursor: pointer; margin-bottom: 12px; display: flex; align-items: center;
+      justify-content: center; gap: 6px; font-family: inherit; transition: all 0.2s;
+    }
+    .add-btn:hover { border-color: #6366f1; color: #6366f1; }
+    .reset-btn {
+      display: block; margin: 0 auto 20px; background: #111827;
+      border: 1px solid #1f2d45; color: #6b7a99; border-radius: 8px;
+      padding: 6px 16px; font-size: 12px; cursor: pointer; font-family: inherit;
+    }
+
+    /* GRAPH */
+    .graph-card { background: #1a2235; border: 1px solid #1f2d45; border-radius: 16px; padding: 16px 18px; margin-bottom: 16px; }
+    .graph-title { font-size: 13px; font-weight: 600; margin-bottom: 14px; display: flex; justify-content: space-between; }
+    .graph-title span:last-child { font-size: 11px; color: #6b7a99; }
+    #lineChart { width: 100%; height: 180px; display: block; }
+
+    /* QUOTE */
+    .quote-card {
+      background: linear-gradient(135deg,#111827,#1a2235);
+      border: 1px solid #2a3560; border-radius: 16px;
+      padding: 22px; text-align: center;
+      animation: fadeIn 0.6s ease;
+      margin-bottom: 16px;
+    }
+    .quote-icon { font-size: 32px; margin-bottom: 10px; }
+    .quote-text { font-size: 15px; font-style: italic; color: #a5b4fc; line-height: 1.6; }
+    .quote-author { font-size: 12px; color: #6b7a99; margin-top: 8px; }
+    .quote-congrats { margin-top: 12px; font-size: 13px; color: #22c55e; font-weight: 600; }
+
+    /* MODAL */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      align-items: center; justify-content: center; padding: 20px; z-index: 100;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #1a2235; border: 1px solid #1f2d45; border-radius: 20px;
+      padding: 24px; width: 100%; max-width: 380px;
+      animation: slideUp 0.25s ease;
+    }
+    .modal h3 { font-size: 17px; font-weight: 700; margin-bottom: 20px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 11px; color: #6b7a99; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .field input, .field select {
+      width: 100%; background: #111827; border: 1px solid #1f2d45;
+      border-radius: 10px; padding: 10px 12px; color: #e8edf5;
+      font-family: inherit; font-size: 14px; outline: none; color-scheme: dark;
+    }
+    .field input:focus, .field select:focus { border-color: #6366f1; }
+    .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+    .btn { flex: 1; padding: 11px; border-radius: 10px; border: none; font-family: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+    .btn-primary { background: #6366f1; color: white; }
+    .btn-cancel { background: #111827; color: #6b7a99; border: 1px solid #1f2d45; }
+
+    /* BANNER */
+    .banner {
+      display: none; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #6366f1; color: white; padding: 11px 22px; border-radius: 12px;
+      font-size: 13px; font-weight: 600; z-index: 200; white-space: nowrap;
+      box-shadow: 0 4px 20px #6366f150;
+    }
+
+    /* NOTIFICATION BELL */
+    .notif-row {
+      background: #1a2235; border: 1px solid #1f2d45; border-radius: 14px;
+      padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 12px;
+    }
+    .notif-info { flex: 1; }
+    .notif-info strong { font-size: 13px; display: block; }
+    .notif-info small { color: #6b7a99; font-size: 11px; }
+    .notif-btn {
+      background: #6366f1; color: white; border: none; border-radius: 9px;
+      padding: 8px 14px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .notif-btn.granted { background: #22c55e; }
+
+    @keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes slideUp { from { transform:translateY(30px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>⚛ JEE Prep Tracker</h1>
+    <p>Your daily mission to crack JEE 2027</p>
+  </div>
+
+  <!-- COUNTDOWN -->
+  <div class="countdown">
+    <div class="cd-label">Days Remaining for JEE 2027</div>
+    <div class="cd-num" id="cdNum">—</div>
+    <div class="cd-sub">until <span>January 21, 2027</span></div>
+    <div class="cd-boxes">
+      <div class="cd-box"><div class="cd-box-num" id="cdMonths">—</div><div class="cd-box-label">Months</div></div>
+      <div class="cd-box"><div class="cd-box-num" id="cdWeeks">—</div><div class="cd-box-label">Weeks</div></div>
+      <div class="cd-box"><div class="cd-box-num" id="cdDays2">—</div><div class="cd-box-label">Days</div></div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-card">
+    <div class="progress-header">
+      <span>Today's Progress</span>
+      <span class="progress-pct" id="pctText">0%</span>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar" style="width:0%"></div></div>
+    <div class="stats">
+      <div class="stat"><div class="stat-num" id="statDone" style="color:#22c55e">0</div><div class="stat-label">Done</div></div>
+      <div class="stat"><div class="stat-num" id="statTotal" style="color:#6366f1">0</div><div class="stat-label">Total</div></div>
+      <div class="stat"><div class="stat-num" id="statLeft" style="color:#f59e0b">0</div><div class="stat-label">Left</div></div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <div class="notif-row">
+    <span style="font-size:20px">🔔</span>
+    <div class="notif-info">
+      <strong>Task Reminders</strong>
+      <small id="notifStatus">Enable notifications for reminders</small>
+    </div>
+    <button class="notif-btn" id="notifBtn" onclick="requestNotif()">Enable</button>
+  </div>
+
+  <!-- TASKS -->
+  <div class="section-div">Today's Schedule</div>
+  <div id="taskList"></div>
+  <button class="add-btn" onclick="openAdd()">＋ Add New Task</button>
+  <button class="reset-btn" onclick="resetDay()">↺ Reset Today's Progress</button>
+
+  <!-- GRAPH -->
+  <div class="graph-card">
+    <div class="graph-title"><span>📈 Weekly Completion</span><span>Last 7 days</span></div>
+    <div id="lineChart" style="width:100%;height:180px;position:relative;"></div>
+  </div>
+
+  <!-- QUOTE (hidden until all done) -->
+  <div class="quote-card" id="quoteCard" style="display:none">
+    <div class="quote-icon">🏆</div>
+    <div class="quote-text" id="quoteText"></div>
+    <div class="quote-author" id="quoteAuthor"></div>
+    <div class="quote-congrats">🎉 All tasks completed! Keep it up!</div>
+  </div>
+
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Add Task</h3>
+    <div class="field"><label>Task Name</label><input type="text" id="fName" placeholder="e.g. Physics DPP revision"></div>
+    <div class="field"><label>Time</label><input type="text" id="fTime" placeholder="e.g. 8:30 AM – 11:00 AM"></div>
+    <div class="field">
+      <label>Subject</label>
+      <select id="fSubject">
+        <option value="physics">⚡ Physics</option>
+        <option value="chemistry">🧪 Chemistry</option>
+        <option value="math">📐 Math</option>
+      </select>
+    </div>
+    <div class="field"><label>Reminder Time (24h)</label><input type="time" id="fReminder"></div>
+    <div class="modal-btns">
+      <button class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTask()">Save Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- BANNER -->
+<div class="banner" id="banner"></div>
+
+<script>
+// ── CONSTANTS ────────────────────────────────────────────────────────────────
+const DEFAULT_TASKS = [
+  { id: 1, name: "Physics Class",              time: "8:30 AM – 11:00 AM", subject: "physics",   reminder: "08:25", done: false },
+  { id: 2, name: "Chemistry Class",            time: "11:10 AM – 1:00 PM", subject: "chemistry", reminder: "11:05", done: false },
+  { id: 3, name: "Math Class",                 time: "1:15 PM – 3:00 PM",  subject: "math",      reminder: "13:10", done: false },
+  { id: 4, name: "Physics: Theory, DPP & PYQs",   time: "3:30 PM – 4:30 PM",  subject: "physics",   reminder: "15:25", done: false },
+  { id: 5, name: "Chemistry: Theory, DPP & PYQs", time: "4:30 PM – 6:30 PM",  subject: "chemistry", reminder: "16:25", done: false },
+  { id: 6, name: "Math: Theory, DPP & PYQs",      time: "8:00 PM – 10:00 PM", subject: "math",      reminder: "19:55", done: false },
+];
+
+const QUOTES = [
+  { text: "Dream is not what you see while sleeping. It is something that does not let you sleep.", author: "Dr. A.P.J. Abdul Kalam" },
+  { text: "Success is not final, failure is not fatal. It is the courage to continue that counts.", author: "Winston Churchill" },
+  { text: "The harder you work for something, the greater you'll feel when you achieve it.", author: "" },
+  { text: "Believe you can and you're halfway there.", author: "Theodore Roosevelt" },
+  { text: "Excellence is not a skill. It is an attitude.", author: "Ralph Marston" },
+  { text: "Don't watch the clock. Do what it does — keep going.", author: "Sam Levenson" },
+  { text: "Every expert was once a beginner. Keep grinding.", author: "" },
+];
+
+const SUBJECT = {
+  physics:   { border: "#3b82f6", tagBg: "#3b82f620", tagColor: "#60a5fa", label: "Physics" },
+  chemistry: { border: "#10b981", tagBg: "#10b98120", tagColor: "#34d399", label: "Chemistry" },
+  math:      { border: "#f59e0b", tagBg: "#f59e0b20", tagColor: "#fbbf24", label: "Math" },
+};
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+function getTodayKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+const TODAY = getTodayKey();
+let tasks = [];
+let history = {};
+let editingId = null;
+let notifTimers = {};
+let bannerTimer = null;
+
+// ── STORAGE ───────────────────────────────────────────────────────────────────
+function load() {
+  try {
+    const raw = localStorage.getItem('jee_state');
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s.date === TODAY) { tasks = s.tasks; }
+      else {
+        // archive yesterday
+        const total = s.tasks.length, done = s.tasks.filter(t=>t.done).length;
+        const hist2 = getHistory();
+        hist2[s.date] = total ? Math.round(done/total*100) : 0;
+        localStorage.setItem('jee_history', JSON.stringify(hist2));
+        tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+      }
+    } else { tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS)); }
+  } catch { tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS)); }
+  history = getHistory();
+}
+
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('jee_history') || '{}'); } catch { return {}; }
+}
+
+function save() {
+  try { localStorage.setItem('jee_state', JSON.stringify({ date: TODAY, tasks })); } catch {}
+}
+
+// ── COUNTDOWN ─────────────────────────────────────────────────────────────────
+function updateCountdown() {
+  const now  = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const exam  = new Date(2027, 0, 21); // Jan 21 2027 local time
+  const days  = Math.max(0, Math.floor((exam - today) / 86400000));
+  document.getElementById('cdNum').textContent    = days;
+  document.getElementById('cdDays2').textContent  = days;
+  document.getElementById('cdWeeks').textContent  = Math.floor(days / 7);
+  document.getElementById('cdMonths').textContent = Math.floor(days / 30);
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function render() {
+  const list = document.getElementById('taskList');
+  list.innerHTML = '';
+  tasks.forEach(task => {
+    const s = SUBJECT[task.subject] || SUBJECT.physics;
+    const div = document.createElement('div');
+    div.className = `task-card ${task.subject}${task.done ? ' done' : ''}`;
+    div.innerHTML = `
+      <div class="task-check${task.done ? ' checked' : ''}" onclick="toggleTask(${task.id})">
+        ${task.done ? `<svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2.5 6.5l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''}
+      </div>
+      <div class="task-info">
+        <div class="task-name">${task.name}</div>
+        <div class="task-time">⏰ ${task.time}${task.reminder ? `<span class="reminder-badge">🔔 ${task.reminder}</span>` : ''}</div>
+      </div>
+      <div class="task-tag ${task.subject}">${s.label}</div>
+      <div class="task-actions">
+        <div class="btn-icon" onclick="openEdit(${task.id})">✏️</div>
+        <div class="btn-icon" onclick="deleteTask(${task.id})">🗑</div>
+      </div>`;
+    list.appendChild(div);
+  });
+  updateProgress();
+  scheduleReminders();
+  drawGraph();
+}
+
+// ── PROGRESS ──────────────────────────────────────────────────────────────────
+function updateProgress() {
+  const total = tasks.length;
+  const done  = tasks.filter(t => t.done).length;
+  const pct   = total ? Math.round(done / total * 100) : 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('pctText').textContent = pct + '%';
+  document.getElementById('statDone').textContent  = done;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statLeft').textContent  = total - done;
+
+  const qCard = document.getElementById('quoteCard');
+  if (done === total && total > 0) {
+    const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+    document.getElementById('quoteText').textContent   = '"' + q.text + '"';
+    document.getElementById('quoteAuthor').textContent = q.author ? '— ' + q.author : '';
+    qCard.style.display = 'block';
+  } else {
+    qCard.style.display = 'none';
+  }
+}
+
+// ── TOGGLE ────────────────────────────────────────────────────────────────────
+function toggleTask(id) {
+  const t = tasks.find(t => t.id === id);
+  if (t) { t.done = !t.done; save(); render(); }
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────────
+function openAdd() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Add Task';
+  document.getElementById('fName').value = '';
+  document.getElementById('fTime').value = '';
+  document.getElementById('fSubject').value = 'physics';
+  document.getElementById('fReminder').value = '';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function openEdit(id) {
+  const t = tasks.find(t => t.id === id);
+  if (!t) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'Edit Task';
+  document.getElementById('fName').value = t.name;
+  document.getElementById('fTime').value = t.time;
+  document.getElementById('fSubject').value = t.subject;
+  document.getElementById('fReminder').value = t.reminder || '';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+function saveTask() {
+  const name     = document.getElementById('fName').value.trim();
+  const time     = document.getElementById('fTime').value.trim();
+  const subject  = document.getElementById('fSubject').value;
+  const reminder = document.getElementById('fReminder').value;
+  if (!name || !time) { showBanner('⚠️ Fill in task name and time!'); return; }
+  if (editingId !== null) {
+    const t = tasks.find(t => t.id === editingId);
+    if (t) Object.assign(t, { name, time, subject, reminder });
+    showBanner('✅ Task updated!');
+  } else {
+    tasks.push({ id: Date.now(), name, time, subject, reminder, done: false });
+    showBanner('✅ Task added!');
+  }
+  save(); closeModal(); render();
+}
+
+function deleteTask(id) {
+  if (!confirm('Delete this task?')) return;
+  tasks = tasks.filter(t => t.id !== id);
+  save(); render(); showBanner('🗑 Task removed');
+}
+
+function resetDay() {
+  tasks.forEach(t => t.done = false);
+  save(); render(); showBanner('↺ Progress reset!');
+}
+
+// ── NOTIFICATIONS ─────────────────────────────────────────────────────────────
+function updateNotifUI() {
+  const p = Notification.permission;
+  const btn = document.getElementById('notifBtn');
+  const status = document.getElementById('notifStatus');
+  if (p === 'granted') {
+    btn.textContent = '✅ On'; btn.classList.add('granted');
+    status.textContent = 'Reminders are active';
+  } else if (p === 'denied') {
+    btn.textContent = 'Blocked'; btn.style.background = '#ef4444';
+    status.textContent = 'Notifications blocked in browser settings';
+  } else {
+    btn.textContent = 'Enable';
+    status.textContent = 'Enable notifications for reminders';
+  }
+}
+
+function requestNotif() {
+  if (!('Notification' in window)) { showBanner('❌ Notifications not supported'); return; }
+  Notification.requestPermission().then(p => {
+    updateNotifUI();
+    if (p === 'granted') { showBanner('🔔 Reminders enabled!'); scheduleReminders(); }
+    else { showBanner('❌ Permission denied'); }
+  });
+}
+
+function scheduleReminders() {
+  Object.values(notifTimers).forEach(clearTimeout);
+  notifTimers = {};
+  if (Notification.permission !== 'granted') return;
+  const now = new Date();
+  tasks.forEach(task => {
+    if (!task.reminder || task.done) return;
+    const [h, m] = task.reminder.split(':').map(Number);
+    const t = new Date();
+    t.setHours(h, m, 0, 0);
+    const diff = t - now;
+    if (diff > 0 && diff < 86400000) {
+      notifTimers[task.id] = setTimeout(() => {
+        new Notification('⏰ JEE Tracker', { body: task.name + '\n' + task.time, icon: '📚' });
+      }, diff);
+    }
+  });
+}
+
+// ── GRAPH (SVG — no canvas timing issues) ────────────────────────────────────
+function drawGraph() {
+  const container = document.getElementById('lineChart');
+  if (!container) return;
+
+  // Build 7-day data
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    days.push({ key, label: d.getDate() + '/' + (d.getMonth()+1) });
+  }
+  const done  = tasks.filter(t => t.done).length;
+  const total = tasks.length;
+  const todayPct = total ? Math.round(done / total * 100) : 0;
+  history[TODAY] = todayPct;
+
+  const values = days.map(d => history[d.key] !== undefined ? history[d.key] : 0);
+  const labels  = days.map(d => d.label);
+
+  // SVG viewport fixed coords — no dependency on DOM width at all
+  const W = 320, H = 180;
+  const pad = { top: 24, right: 16, bottom: 36, left: 36 };
+  const gW = W - pad.left - pad.right;
+  const gH = H - pad.top  - pad.bottom;
+
+  const px = (i) => pad.left + (i / (days.length - 1)) * gW;
+  const py = (v) => pad.top  + gH - (v / 100) * gH;
+
+  // Grid lines
+  let gridLines = '';
+  let gridLabels = '';
+  [0, 25, 50, 75, 100].forEach(v => {
+    const y = py(v);
+    gridLines  += `<line x1="${pad.left}" y1="${y}" x2="${pad.left + gW}" y2="${y}" stroke="#1f2d45" stroke-width="1"/>`;
+    gridLabels += `<text x="${pad.left - 5}" y="${y + 4}" fill="#4b5c7a" font-size="9" text-anchor="end" font-family="monospace">${v}%</text>`;
+  });
+
+  // Area path
+  const linePts = values.map((v, i) => `${px(i)},${py(v)}`).join(' ');
+  const areaPath = `M ${px(0)},${py(values[0])} ` +
+    values.slice(1).map((v,i) => `L ${px(i+1)},${py(v)}`).join(' ') +
+    ` L ${px(6)},${py(0)} L ${px(0)},${py(0)} Z`;
+
+  // Line path
+  const linePath = `M ${px(0)},${py(values[0])} ` +
+    values.slice(1).map((v,i) => `L ${px(i+1)},${py(v)}`).join(' ');
+
+  // Dots & value labels
+  let dots = '';
+  let valLabels = '';
+  let xLabels = '';
+  values.forEach((v, i) => {
+    const isToday = i === 6;
+    const cx = px(i), cy = py(v);
+    const r = isToday ? 6 : 4;
+    const fill = isToday ? '#22c55e' : '#6366f1';
+    const textFill = isToday ? '#22c55e' : '#a5b4fc';
+    dots += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="#0a0e1a" stroke-width="2"/>`;
+    if (v > 0) {
+      valLabels += `<text x="${cx}" y="${cy - 10}" fill="${textFill}" font-size="9" font-weight="bold" text-anchor="middle" font-family="monospace">${v}%</text>`;
+    }
+    xLabels += `<text x="${cx}" y="${H - 6}" fill="#4b5c7a" font-size="9" text-anchor="middle" font-family="monospace">${labels[i]}</text>`;
+  });
+
+  container.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"
+         style="display:block;overflow:visible" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#6366f1" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      ${gridLines}
+      ${gridLabels}
+      <path d="${areaPath}" fill="url(#areaGrad)"/>
+      <polyline points="${linePts}" fill="none" stroke="#6366f1" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      ${valLabels}
+      ${dots}
+      ${xLabels}
+    </svg>`;
+}
+
+// ── BANNER ────────────────────────────────────────────────────────────────────
+function showBanner(msg) {
+  const b = document.getElementById('banner');
+  b.textContent = msg; b.style.display = 'block';
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => { b.style.display = 'none'; }, 3000);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target.id === 'modalOverlay') closeModal();
+});
+
+load();
+updateCountdown();
+setInterval(updateCountdown, 60000);
+render();
+updateNotifUI();
+</script>
+</body>
+</html>
